@@ -15,6 +15,42 @@ public sealed class ShiftTests : IDisposable
     private static (int Code, string Output, string Error) Run(params string[] args) { using var output = new StringWriter(); using var error = new StringWriter(); var code = App.Run(args, output, error); return (code, output.ToString(), error.ToString()); }
 
     [Fact]
+    public void GateUsesStrictAbsoluteThresholdAndKeepsReportAndInputs()
+    {
+        var a = Data("{\"id\":\"a\",\"features\":{\"x\":1}}", "{\"id\":\"b\",\"features\":{\"x\":3}}");
+        var b = Data("{\"id\":\"c\",\"features\":{\"x\":-1}}", "{\"id\":\"d\",\"features\":{\"x\":1}}");
+        var originalA = File.ReadAllBytes(a); var originalB = File.ReadAllBytes(b);
+        var equal = Run("--reference", a, "--candidate", b, "--max-abs-standardized-mean-difference", "2");
+        var exceeded = Run("--reference", a, "--candidate", b, "--max-abs-standardized-mean-difference", "1.99");
+        Assert.Equal(0, equal.Code); Assert.Equal(1, exceeded.Code); Assert.Equal(equal.Output, exceeded.Output);
+        Assert.Empty(exceeded.Error); using var json = JsonDocument.Parse(exceeded.Output);
+        Assert.Equal(-2, json.RootElement.GetProperty("features")[0].GetProperty("referenceStandardizedMeanDifference").GetDouble());
+        Assert.Equal(originalA, File.ReadAllBytes(a)); Assert.Equal(originalB, File.ReadAllBytes(b));
+    }
+
+    [Fact]
+    public void UndefinedReferenceScaleFailsOnlyWhenGateIsRequested()
+    {
+        var a = Reference(); var b = Candidate();
+        Assert.Equal(0, Run("--reference", a, "--candidate", b).Code);
+        var gated = Run("--reference", a, "--candidate", b, "--max-abs-standardized-mean-difference", "100");
+        Assert.Equal(1, gated.Code); using var json = JsonDocument.Parse(gated.Output);
+        Assert.Equal(JsonValueKind.Null, json.RootElement.GetProperty("features")[0].GetProperty("referenceStandardizedMeanDifference").ValueKind);
+    }
+
+    [Theory]
+    [InlineData("-1")]
+    [InlineData("NaN")]
+    [InlineData("Infinity")]
+    [InlineData("1e999")]
+    [InlineData("1,2")]
+    public void InvalidGateThresholdProducesNoReport(string threshold)
+    {
+        var result = Run("--reference", Reference(), "--candidate", Candidate(), "--max-abs-standardized-mean-difference", threshold);
+        Assert.Equal(2, result.Code); Assert.Empty(result.Output); Assert.NotEmpty(result.Error);
+    }
+
+    [Fact]
     public void HandComputedStatisticsAndOverlapPreserveInputs()
     {
         var reference = Reference(); var candidate = Candidate(); var a = File.ReadAllBytes(reference); var b = File.ReadAllBytes(candidate);

@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 
@@ -15,19 +16,25 @@ public static class App
     public static int Run(string[] args, TextWriter output, TextWriter error)
     {
         if (args is ["--version"]) { output.WriteLine("0.1.0"); return 0; }
-        if (args is ["--help"] or ["-h"]) { output.WriteLine("feature-shift --reference reference.jsonl --candidate candidate.jsonl\nRead-only descriptive numeric-feature comparison; JSON stdout. Exit 0 success, 2 invalid input/file. No training or statistical drift test."); return 0; }
+        if (args is ["--help"] or ["-h"]) { output.WriteLine("feature-shift --reference reference.jsonl --candidate candidate.jsonl [--max-abs-standardized-mean-difference threshold]\nRead-only descriptive numeric-feature comparison; JSON stdout. Exit 0 success, 1 gate failure, 2 invalid input/file. No training or statistical drift test."); return 0; }
         try
         {
             var options = new Dictionary<string, string>(StringComparer.Ordinal);
             for (var i = 0; i < args.Length; i++)
             {
                 var key = args[i];
-                if (key is not ("--reference" or "--candidate") || ++i >= args.Length || string.IsNullOrWhiteSpace(args[i]) || args[i].StartsWith("--", StringComparison.Ordinal) || !options.TryAdd(key, args[i])) throw new InputException("Pass --reference and --candidate exactly once.");
+                if (key is not ("--reference" or "--candidate" or "--max-abs-standardized-mean-difference") || ++i >= args.Length || string.IsNullOrWhiteSpace(args[i]) || args[i].StartsWith("--", StringComparison.Ordinal) || !options.TryAdd(key, args[i])) throw new InputException("Pass --reference and --candidate exactly once, with an optional gate threshold.");
             }
-            if (options.Count != 2) throw new InputException("Pass --reference and --candidate exactly once.");
+            if (!options.ContainsKey("--reference") || !options.ContainsKey("--candidate")) throw new InputException("Pass --reference and --candidate exactly once.");
+            double? threshold = null;
+            if (options.TryGetValue("--max-abs-standardized-mean-difference", out var text))
+            {
+                if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) || !double.IsFinite(value) || value < 0) throw new InputException("Gate threshold must be a finite nonnegative number using invariant decimal notation.");
+                threshold = value;
+            }
             var report = Compare(options["--reference"], options["--candidate"]);
             output.WriteLine(JsonSerializer.Serialize(report, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true }));
-            return 0;
+            return threshold.HasValue && report.Features.Any(f => !f.ReferenceStandardizedMeanDifference.HasValue || Math.Abs(f.ReferenceStandardizedMeanDifference.Value) > threshold.Value) ? 1 : 0;
         }
         catch (InputException exception) { error.WriteLine(exception.Message); return 2; }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)

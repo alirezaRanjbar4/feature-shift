@@ -15,7 +15,7 @@ public static class App
 {
     public static int Run(string[] args, TextWriter output, TextWriter error)
     {
-        if (args is ["--version"]) { output.WriteLine("0.1.0"); return 0; }
+        if (args is ["--version"]) { output.WriteLine("0.2.0"); return 0; }
         if (args is ["--help"] or ["-h"]) { output.WriteLine("feature-shift --reference reference.jsonl --candidate candidate.jsonl [--max-abs-standardized-mean-difference threshold]\nRead-only descriptive numeric-feature comparison; JSON stdout. Exit 0 success, 1 gate failure, 2 invalid input/file. No training or statistical drift test."); return 0; }
         try
         {

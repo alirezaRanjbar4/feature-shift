@@ -4,4 +4,4 @@ Exit 2 with no JSON means an argument, file, UTF-8/JSONL, schema, numeric or res
 
 A null standardized mean difference means reference population standard deviation is zero or underflowed; it does **not** mean no change. Inspect raw mean differences and reference/candidate ranges. Out-of-range counts compare against observed sample extrema and are not a validated data-quality threshold. Overlap counts only detect exact shared IDs. See [design](DESIGN.md).
 
-The v0.1.0 package is a GitHub Release asset, not on NuGet.org. Confirm download location/checksum, .NET 10 runtime/SDK and PATH; use a fresh tool directory to reproduce install issues. Share only synthetic data and review feature names, counts and hashes before publishing reports; see [contributing](../CONTRIBUTING.md).
+The v0.2.0 package is a GitHub Release asset, not on NuGet.org. Confirm download location/checksum, .NET 10 runtime/SDK and PATH; use a fresh tool directory to reproduce install issues. Share only synthetic data and review feature names, counts and hashes before publishing reports; see [contributing](../CONTRIBUTING.md).

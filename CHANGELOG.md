@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 — Unreleased
+## 0.2.0 — 2026-12-12
 
 Add an optional caller-selected maximum absolute standardized mean-difference gate. Ratios above the limit or undefined because the reference scale is zero cause exit 1 with a JSON report. Equality passes; the default remains report-only. The gate is not a statistical test.
 

@@ -26,14 +26,14 @@ Every row and dataset must have the same exact case-sensitive feature names; JSO
 
 The JSON report on stdout contains `schemaVersion: 1`, SHA-256 of each input's exact bytes, row counts, overlap count and features in ordinal name order. For each feature, `meanDifference = candidate.mean - reference.mean`; `referenceStandardizedMeanDifference` divides that by the reference population standard deviation and is null when it is zero (including floating-point variance underflow). `candidateBelowReferenceMin` and `candidateAboveReferenceMax` use strict inequalities. Counts and feature names appear in output, but individual IDs, feature rows and metadata do not; aggregate values and hashes can still disclose sensitive information.
 
-By default, exit 0 means the descriptive report was produced. Starting with 0.2.0 (currently unreleased), optionally add `--max-abs-standardized-mean-difference 2` to apply the same finite, nonnegative invariant-culture threshold to every feature: exit 1 if any absolute ratio exceeds it or is undefined because the reference scale is zero. Equality passes. The report is still emitted on exit 1 so null ratios can be inspected. This threshold is chosen by the caller and is not a significance test. Exit 2 means invalid arguments/data, numeric error, resource limit or inaccessible file, with an error on stderr and no partial JSON. The command creates or modifies no files; shell redirection remains the caller's responsibility. Input is limited to 32 MiB per file, 50,000 rows, 1 Mi UTF-16 characters per line, 32 features, 256-character IDs, 64-character names and JSON depth 32. Input snapshots and rows are held in memory. See [design](docs/DESIGN.md) and [troubleshooting](docs/TROUBLESHOOTING.md).
+By default, exit 0 means the descriptive report was produced. Starting with 0.2.0, optionally add `--max-abs-standardized-mean-difference 2` to apply the same finite, nonnegative invariant-culture threshold to every feature: exit 1 if any absolute ratio exceeds it or is undefined because the reference scale is zero. Equality passes. The report is still emitted on exit 1 so null ratios can be inspected. This threshold is chosen by the caller and is not a significance test. Exit 2 means invalid arguments/data, numeric error, resource limit or inaccessible file, with an error on stderr and no partial JSON. The command creates or modifies no files; shell redirection remains the caller's responsibility. Input is limited to 32 MiB per file, 50,000 rows, 1 Mi UTF-16 characters per line, 32 features, 256-character IDs, 64-character names and JSON depth 32. Input snapshots and rows are held in memory. See [design](docs/DESIGN.md) and [troubleshooting](docs/TROUBLESHOOTING.md).
 
 ## Install
 
-Download `FeatureShift.Tool.0.1.0.nupkg` and `SHA256SUMS.txt` from [v0.1.0](https://github.com/alirezaRanjbar4/feature-shift/releases/tag/v0.1.0), compare the SHA-256 values, then install using the .NET 10 SDK:
+Download `FeatureShift.Tool.0.2.0.nupkg` and `SHA256SUMS.txt` from [v0.2.0](https://github.com/alirezaRanjbar4/feature-shift/releases/tag/v0.2.0), compare the SHA-256 values, then install using the .NET 10 SDK:
 
 ```sh
-dotnet tool install FeatureShift.Tool --version 0.1.0 --tool-path ./tool --add-source ./downloaded-package
+dotnet tool install FeatureShift.Tool --version 0.2.0 --tool-path ./tool --add-source ./downloaded-package
 ./tool/feature-shift --reference examples/reference.jsonl --candidate examples/candidate.jsonl
 ```
 

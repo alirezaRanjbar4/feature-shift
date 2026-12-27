@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+Preserve reference standard deviations for very small nonconstant features by scaling variance increments before squaring. Add a regression test for the resulting gate behavior.
+
 ## 0.2.0 — 2026-12-12
 
 Add an optional caller-selected maximum absolute standardized mean-difference gate. Ratios above the limit or undefined because the reference scale is zero cause exit 1 with a JSON report. Equality passes; the default remains report-only. The gate is not a statistical test.

@@ -14,6 +14,35 @@ public sealed class ShiftTests : IDisposable
     private string Candidate() => Data(Row("id-2", 3), Row("id-3", 5));
     private static (int Code, string Output, string Error) Run(params string[] args) { using var output = new StringWriter(); using var error = new StringWriter(); var code = App.Run(args, output, error); return (code, output.ToString(), error.ToString()); }
 
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(1e-200)]
+    public void PopulationDeviationTracksChangingScaleInBothInputs(double unit)
+    {
+        var reference = Data(Row("r1", 0), Row("r2", unit), Row("r3", 5 * unit), Row("r4", 2 * unit));
+        var candidate = Data(Row("c1", 5 * unit), Row("c2", 0), Row("c3", 2 * unit), Row("c4", unit));
+
+        var x = Assert.Single(App.Compare(reference, candidate).Features, f => f.Name == "x");
+        // Both samples have mean 2 and squared deviations 4 + 1 + 9 + 0 in units of unit².
+        Assert.Equal(Math.Sqrt(3.5), x.Reference.PopulationStdDev / unit, 12);
+        Assert.Equal(Math.Sqrt(3.5), x.Candidate.PopulationStdDev / unit, 12);
+        Assert.Equal(0, x.ReferenceStandardizedMeanDifference!.Value, 12);
+    }
+
+    [Fact]
+    public void TinyNonconstantReferenceRetainsItsScale()
+    {
+        var reference = Data("""{"id":"a","features":{"x":1e-200}}""", """{"id":"b","features":{"x":3e-200}}""");
+        var candidate = Data("""{"id":"c","features":{"x":4e-200}}""");
+        var report = App.Compare(reference, candidate);
+        var feature = Assert.Single(report.Features);
+        Assert.InRange(feature.Reference.PopulationStdDev / 1e-200, 0.999999999999, 1.000000000001);
+        Assert.NotNull(feature.ReferenceStandardizedMeanDifference);
+        Assert.InRange(feature.ReferenceStandardizedMeanDifference.Value, 1.999999999999, 2.000000000001);
+        Assert.Equal(0, Run("--reference", reference, "--candidate", candidate, "--max-abs-standardized-mean-difference", "2.5").Code);
+        Assert.Equal(1, Run("--reference", reference, "--candidate", candidate, "--max-abs-standardized-mean-difference", "1.5").Code);
+    }
+
     [Fact]
     public void GateUsesStrictAbsoluteThresholdAndKeepsReportAndInputs()
     {

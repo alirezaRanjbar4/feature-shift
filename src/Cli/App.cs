@@ -63,13 +63,29 @@ public static class App
 
     private static Stats Summarize(double[][] rows, int column)
     {
-        var count = 0; var mean = 0.0; var sumSquares = 0.0; var min = double.PositiveInfinity; var max = double.NegativeInfinity;
+        var count = 0; var mean = 0.0; var scale = 0.0; var scaledSquares = 0.0;
+        var min = double.PositiveInfinity; var max = double.NegativeInfinity;
         foreach (var row in rows)
         {
             var x = row[column]; min = Math.Min(min, x); max = Math.Max(max, x); count++;
-            var delta = x - mean; mean += delta / count; sumSquares += delta * (x - mean);
+            var delta = x - mean;
+            mean += delta / count;
+            // Scale Welford's variance increments before squaring to avoid underflow.
+            var magnitude = Math.Abs(delta);
+            var weight = (count - 1.0) / count;
+            if (weight > 0 && magnitude > scale)
+            {
+                var ratio = scale / magnitude;
+                scaledSquares = weight + scaledSquares * ratio * ratio;
+                scale = magnitude;
+            }
+            else if (weight > 0 && magnitude > 0)
+            {
+                var ratio = magnitude / scale;
+                scaledSquares += weight * ratio * ratio;
+            }
         }
-        var std = Math.Sqrt(Math.Max(0, sumSquares / count));
+        var std = scale * Math.Sqrt(scaledSquares / count);
         if (!double.IsFinite(mean) || !double.IsFinite(std)) throw new InputException("Nonfinite statistics; review numeric scale.");
         return new(count, mean, std, min, max);
     }

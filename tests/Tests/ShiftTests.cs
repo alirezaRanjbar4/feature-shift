@@ -15,6 +15,20 @@ public sealed class ShiftTests : IDisposable
     private static (int Code, string Output, string Error) Run(params string[] args) { using var output = new StringWriter(); using var error = new StringWriter(); var code = App.Run(args, output, error); return (code, output.ToString(), error.ToString()); }
 
     [Fact]
+    public void TinyNonconstantReferenceRetainsItsScale()
+    {
+        var reference = Data("""{"id":"a","features":{"x":1e-200}}""", """{"id":"b","features":{"x":3e-200}}""");
+        var candidate = Data("""{"id":"c","features":{"x":4e-200}}""");
+        var report = App.Compare(reference, candidate);
+        var feature = Assert.Single(report.Features);
+        Assert.InRange(feature.Reference.PopulationStdDev / 1e-200, 0.999999999999, 1.000000000001);
+        Assert.NotNull(feature.ReferenceStandardizedMeanDifference);
+        Assert.InRange(feature.ReferenceStandardizedMeanDifference.Value, 1.999999999999, 2.000000000001);
+        Assert.Equal(0, Run("--reference", reference, "--candidate", candidate, "--max-abs-standardized-mean-difference", "2.5").Code);
+        Assert.Equal(1, Run("--reference", reference, "--candidate", candidate, "--max-abs-standardized-mean-difference", "1.5").Code);
+    }
+
+    [Fact]
     public void GateUsesStrictAbsoluteThresholdAndKeepsReportAndInputs()
     {
         var a = Data("{\"id\":\"a\",\"features\":{\"x\":1}}", "{\"id\":\"b\",\"features\":{\"x\":3}}");

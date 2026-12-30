@@ -16,7 +16,7 @@ The synthetic reference `x` values are 1 and 3; the candidate values are 3 and 5
 
 ## Input and output
 
-Each UTF-8 JSONL line needs `id` (a unique, nonblank string) and `features` (an object containing 1–32 named finite numeric values, magnitude at most `1e12`):
+Each UTF-8 JSONL line needs `id` (a unique, nonblank string) and `features` (an object containing 1–32 named finite numeric values, magnitude at most `1e12`). Nonzero values and gate thresholds that round to zero as doubles are rejected.
 
 ```json
 {"id":"example-01","features":{"load":2,"workers":1},"target":17}

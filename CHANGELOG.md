@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Reject nonzero feature values and gate thresholds that round to zero when parsed as doubles.
+
 Preserve reference standard deviations for very small nonconstant features by scaling variance increments before squaring. Add a regression test for the resulting gate behavior.
 
 ## 0.2.0 — 2026-12-12

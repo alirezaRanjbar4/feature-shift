@@ -29,7 +29,7 @@ public static class App
             double? threshold = null;
             if (options.TryGetValue("--max-abs-standardized-mean-difference", out var text))
             {
-                if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) || !double.IsFinite(value) || value < 0) throw new InputException("Gate threshold must be a finite nonnegative number using invariant decimal notation.");
+                if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) || !double.IsFinite(value) || value < 0 || (value == 0 && HasNonzeroSignificand(text))) throw new InputException("Gate threshold must be a representable finite nonnegative number using invariant decimal notation.");
                 threshold = value;
             }
             var report = Compare(options["--reference"], options["--candidate"]);
@@ -59,6 +59,16 @@ public static class App
                 candidate.Values.Count(row => row[j] < referenceStats.Min), candidate.Values.Count(row => row[j] > referenceStats.Max)));
         }
         return new(1, reference.Hash, candidate.Hash, reference.Ids.Length, candidate.Ids.Length, overlap, features.ToArray());
+    }
+
+    private static bool HasNonzeroSignificand(ReadOnlySpan<char> text)
+    {
+        foreach (var character in text)
+        {
+            if (character is 'e' or 'E') break;
+            if (character is >= '1' and <= '9') return true;
+        }
+        return false;
     }
 
     private static Stats Summarize(double[][] rows, int column)
@@ -124,6 +134,7 @@ public static class App
                 {
                     var number = objectNode.GetProperty(names[j]);
                     if (number.ValueKind != JsonValueKind.Number || !number.TryGetDouble(out var value) || !double.IsFinite(value) || Math.Abs(value) > 1e12) throw new JsonException();
+                    if (value == 0 && HasNonzeroSignificand(number.GetRawText())) throw new InputException($"Numeric feature at line {lineNumber} is too small to represent as a nonzero double.");
                     values[j] = value;
                 }
                 rows.Add(values); ids.Add(id);

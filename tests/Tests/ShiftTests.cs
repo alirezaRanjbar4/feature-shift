@@ -15,6 +15,44 @@ public sealed class ShiftTests : IDisposable
     private static (int Code, string Output, string Error) Run(params string[] args) { using var output = new StringWriter(); using var error = new StringWriter(); var code = App.Run(args, output, error); return (code, output.ToString(), error.ToString()); }
 
     [Theory]
+    [InlineData("1e-400")]
+    [InlineData("-1e-999")]
+    [InlineData("0.0001e-400")]
+    public void NumberUnderflowInJsonIsRejected(string number)
+    {
+        var invalid = Data("{\"id\":\"a\",\"features\":{\"x\":" + number + "}}");
+        var valid = Data("""{"id":"b","features":{"x":1}}""");
+        foreach (var result in new[]
+        {
+            Run("--reference", invalid, "--candidate", valid),
+            Run("--reference", valid, "--candidate", invalid)
+        })
+        {
+            Assert.Equal(2, result.Code);
+            Assert.Empty(result.Output);
+            Assert.NotEmpty(result.Error);
+        }
+    }
+
+    [Theory]
+    [InlineData("1e-400")]
+    [InlineData("-1e-999")]
+    public void NumberUnderflowInGateThresholdIsRejected(string threshold)
+    {
+        var result = Run("--reference", Reference(), "--candidate", Candidate(), "--max-abs-standardized-mean-difference", threshold);
+        Assert.Equal(2, result.Code);
+        Assert.Empty(result.Output);
+        Assert.NotEmpty(result.Error);
+    }
+
+    [Fact]
+    public void NumberUnderflowDoesNotRejectLiteralZero()
+    {
+        var data = Data("""{"id":"a","features":{"x":0e-999}}""", """{"id":"b","features":{"x":-0.00e+999}}""", """{"id":"c","features":{"x":1}}""");
+        Assert.Equal(0, Run("--reference", data, "--candidate", data, "--max-abs-standardized-mean-difference", "-0e-999").Code);
+    }
+
+    [Theory]
     [InlineData(1.0)]
     [InlineData(1e-200)]
     public void PopulationDeviationTracksChangingScaleInBothInputs(double unit)
